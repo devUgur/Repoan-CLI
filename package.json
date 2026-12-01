@@ -4,9 +4,9 @@
   "private": true,
   "description": "Repoan-CLI – Prüfskripte für Node, Workstation und CI.",
   "scripts": {
-    "check": "go test ./...",
-    "test": "go test ./...",
-    "lint": "go vet ./...",
-    "build": "go build ./..."
+    "check": "node scripts/check.mjs check",
+    "test": "node scripts/check.mjs test",
+    "lint": "node scripts/check.mjs lint",
+    "build": "node scripts/check.mjs build"
   }
 }
