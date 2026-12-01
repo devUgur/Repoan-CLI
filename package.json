@@ -1,0 +1,12 @@
+{
+  "name": "repoan-cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Repoan-CLI – Prüfskripte für Node, Workstation und CI.",
+  "scripts": {
+    "check": "node scripts/check.mjs check",
+    "test": "node scripts/check.mjs test",
+    "lint": "node scripts/check.mjs lint",
+    "build": "node scripts/check.mjs build"
+  }
+}
