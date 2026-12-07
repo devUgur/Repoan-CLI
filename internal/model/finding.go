@@ -1,6 +1,18 @@
 package model
 
-// ...
+import (
+    "errors"
+)
+
+type Severity string
+
+const (
+    Info     Severity = "info"
+    Low      Severity = "low"
+    Medium   Severity = "medium"
+    High     Severity = "high"
+    Critical Severity = "critical"
+)
 
 func ParseSeverity(s string) (Severity, error) {
     switch s {
@@ -14,11 +26,11 @@ func ParseSeverity(s string) (Severity, error) {
 func (s Severity) AtLeast(other Severity) bool {
     // info < low < medium < high < critical
     order := map[Severity]int{
-        "info": 0,
-        "low": 1,
-        "medium": 2,
-        "high": 3,
-        "critical": 4,
+        Info:     0,
+        Low:      1,
+        Medium:   2,
+        High:     3,
+        Critical: 4,
     }
     return order[s] >= order[other]
 }
