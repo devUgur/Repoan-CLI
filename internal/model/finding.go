@@ -1,6 +1,6 @@
 package model
 
-// ... (unverändert)
+// ...
 
 func ParseSeverity(s string) (Severity, error) {
     switch s {
