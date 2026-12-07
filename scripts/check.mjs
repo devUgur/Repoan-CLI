@@ -20,7 +20,7 @@ const problems = [];
 for (const f of ['go.mod', 'main.go']) {
   if (!existsSync(f)) problems.push(`fehlt: ${f}`);
 }
-if (existsSync('go.mod') && !/^module\s+\S+/m.test(readFileSync('go.mod', 'utf8'))) {
+if (existsSync('go.mod') && !/^module\\s+\\S+/m.test(readFileSync('go.mod', 'utf8'))) {
   problems.push('go.mod ohne module-Zeile');
 }
 if (problems.length) {

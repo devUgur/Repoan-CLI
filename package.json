@@ -1,8 +1,1 @@
-{
-  "name": "repoan",
-  "private": true,
-  "description": "Prüfpfad für Workstation und CI",
-  "scripts": {
-    "check": "go vet ./... && go test ./..."
-  }
-}
+{"name": "repoan", "private": true, "description": "Prüfpfad für Workstation und CI", "scripts": { "check": "go vet ./... && go test ./..." }}
