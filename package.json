@@ -1,0 +1,1 @@
+{"scripts":{"check":"go vet ./... && go test ./..."}}
