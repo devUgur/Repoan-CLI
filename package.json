@@ -1,0 +1,7 @@
+{
+  "name": "repoan-cli",
+  "version": "1.0.0",
+  "scripts": {
+    "check": "go mod tidy && git diff --exit-code go.mod go.sum"
+  }
+}
