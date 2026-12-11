@@ -17,7 +17,7 @@
 - **Flexible Formats:** Output directory structures as Text, Markdown, or JSON.
 - **Repository Snapshots:** Create detailed JSON snapshots including file sizes and metadata.
 - **Integrated Analysis:**
-    - **Security:** Detects sensitive files (e.g., `.env`, `.pem`, private keys).
+    - **Security:** Detects sensitive files (rule `REP-SEC-001`, severity high): files named exactly `.env`, `id_rsa`, `id_dsa`, `.pypirc` or `.npmrc`, and files with the extension `.pem`. Variants such as `.env.example` or `id_rsa.pub` and directories are not reported; each file yields at most one finding.
     - **Hygiene:** Identifies oversized files or binaries.
 - **CI/CD Ready:** Exports results in **SARIF format** (natively supported by GitHub Code Scanning) and provides `--fail-on` thresholds.
 - **Centralized Configuration:** Everything neatly organized in a `.repoan/` directory.
