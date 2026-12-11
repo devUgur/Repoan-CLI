@@ -3,12 +3,33 @@ package analyze
 import (
 	"context"
 	"path/filepath"
-	"strings"
 
 	"github.com/repoan/repoan/internal/model"
 )
 
-// SecurityAnalyzer implements the security analysis logic.
+// sensitiveBaseNames are file names that REP-SEC-001 reports on an exact
+// match of the base name. Variants such as ".env.example" or "id_rsa.pub"
+// are intentionally not matched.
+var sensitiveBaseNames = map[string]struct{}{
+	".env":    {},
+	"id_rsa":  {},
+	"id_dsa":  {},
+	".pypirc": {},
+	".npmrc":  {},
+}
+
+// sensitiveExtensions are file extensions that REP-SEC-001 reports,
+// compared against filepath.Ext of the base name.
+var sensitiveExtensions = map[string]struct{}{
+	".pem": {},
+}
+
+// SecurityAnalyzer implements rule REP-SEC-001 (sensitive files).
+//
+// A file is reported when its base name is exactly one of .env, id_rsa,
+// id_dsa, .pypirc or .npmrc, or when its extension is .pem. Directories are
+// never reported (their children are still analyzed), and each file yields
+// at most one finding.
 type SecurityAnalyzer struct{}
 
 func (s *SecurityAnalyzer) Name() string {
@@ -18,71 +39,57 @@ func (s *SecurityAnalyzer) Name() string {
 func (s *SecurityAnalyzer) Analyze(ctx context.Context, snap *model.Snapshot) ([]model.Finding, error) {
 	var findings []model.Finding
 
-	// Patterns are only used for reference/context but exact matching is used for detection.
-	sensitivePatterns := []string{
-		".env",
-		".pem",
-		"id_rsa",
-		"id_dsa",
-		".pypirc",
-		".npmrc",
-	}
-
 	for _, file := range snap.Files {
-		findings = append(findings, s.analyzeRecursive(file, sensitivePatterns)...)
+		findings = append(findings, s.analyzeRecursive(file)...)
 	}
 
 	return findings, nil
 }
 
-func (s *SecurityAnalyzer) analyzeRecursive(file *model.FileItem, sensitivePatterns []string) []model.Finding {
-	var findings []model.Finding
+func (s *SecurityAnalyzer) analyzeRecursive(file *model.FileItem) []model.Finding {
+	if file == nil {
+		return nil
+	}
 
-	if file.IsDir() {
-		// Directories don't generate findings, only recurse.
+	if file.IsDir {
+		var findings []model.Finding
 		for _, child := range file.Children {
-			findings = append(findings, s.analyzeRecursive(child, sensitivePatterns)...)
+			findings = append(findings, s.analyzeRecursive(child)...)
 		}
 		return findings
 	}
 
-	// File analysis: enforce one finding max and exact matching
-	baseName := filepath.Base(file.Name)
-	var matchedPattern string
-
-	// 1. Exact base name match
-	if baseName == ".env" || baseName == "id_rsa" || baseName == "id_dsa" || baseName == ".pypirc" || baseName == ".npmrc" {
-		matchedPattern = baseName
-	} else if filepath.Ext(file.Name) == ".pem" {
-		// 2. .pem check
-		matchedPattern = ".pem"
+	pattern, ok := matchSensitive(file.Name)
+	if !ok {
+		return nil
 	}
 
-	if matchedPattern != "" {
-		finding := model.Finding{
-			RuleID:      "REP-SEC-001",
-			Title:       "Sensitive File Detected",
-			Message:     "A file that may contain credentials or sensitive information was found.",
-			Path:        file.Path,
-			Severity:    model.SevHigh,
-			Category:    model.CatSecurity,
-			Remediation: "Remove sensitive files from the repository and use environment variables or a secret manager.",
-		}
-
-		// Ensure .env uses the specific stable fingerprint, others use their match
-		if baseName == ".env" {
-			finding.Fingerprint = model.FingerprintStable("REP-SEC-001", file.Path, 0, ".env")
-		} else {
-			finding.Fingerprint = model.FingerprintStable("REP-SEC-001", file.Path, 0, matchedPattern)
-		}
-
-		findings = append(findings, finding)
-		return findings // Stop after the first (and only) finding for this file
+	finding := model.Finding{
+		RuleID:      "REP-SEC-001",
+		Title:       "Sensitive File Detected",
+		Message:     "A file that may contain credentials or sensitive information was found.",
+		Path:        file.Path,
+		Severity:    model.SevHigh,
+		Category:    model.CatSecurity,
+		Remediation: "Remove sensitive files from the repository and use environment variables or a secret manager.",
 	}
+	// The stable key is the matched pattern, as before, so existing baselines stay valid.
+	finding.Fingerprint = model.FingerprintStable(finding.RuleID, finding.Path, 0, pattern)
 
-	// No sensitive pattern matched, recurse to children
-	for _, child := range file.Children {
-		findings = append(findings, s.analyzeRecursive(child, sensitivePatterns)...)
+	return []model.Finding{finding}
+}
+
+// matchSensitive reports whether name is a sensitive file name and returns
+// the matched pattern. Exact base names take precedence over extensions, so
+// a file produces exactly one match.
+func matchSensitive(name string) (string, bool) {
+	base := filepath.Base(name)
+	if _, ok := sensitiveBaseNames[base]; ok {
+		return base, true
 	}
-	return findings
+	ext := filepath.Ext(base)
+	if _, ok := sensitiveExtensions[ext]; ok {
+		return ext, true
+	}
+	return "", false
 }
